@@ -141,18 +141,33 @@ function Legend({ series }: { series: Series[] }) {
 // ---------------------------------------------------------------------------
 
 export function RankBars({
-  rows, colorVar = "--series-1", ariaLabel,
+  rows, colorVar = "--series-1", ariaLabel, onSelect,
 }: {
   rows: { key: string; label: string; value: number; lead?: ReactNode; sub?: string }[];
   colorVar?: string;
   ariaLabel: string;
+  /** Bila diisi, tiap baris bisa diklik/diaktifkan lewat keyboard. */
+  onSelect?: (key: string) => void;
 }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   const total = rows.reduce((s, r) => s + r.value, 0);
   return (
     <ul className="rank" aria-label={ariaLabel}>
       {rows.map((r) => (
-        <li key={r.key} tabIndex={0} aria-label={`${r.label}: ${formatRp(r.value)}${r.sub ? `, ${r.sub}` : ""}`}>
+        <li
+          key={r.key}
+          tabIndex={0}
+          role={onSelect ? "button" : undefined}
+          className={onSelect ? "clickable" : undefined}
+          aria-label={`${r.label}: ${formatRp(r.value)}${r.sub ? `, ${r.sub}` : ""}${onSelect ? ". Buka daftar transaksi." : ""}`}
+          onClick={onSelect ? () => onSelect(r.key) : undefined}
+          onKeyDown={onSelect ? (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onSelect(r.key);
+            }
+          } : undefined}
+        >
           {r.lead && <span className="rank-lead" aria-hidden="true">{r.lead}</span>}
           <div className="rank-body">
             <div className="rank-head">
@@ -165,6 +180,7 @@ export function RankBars({
             <div className="rank-track"><span style={{ width: `${(r.value / max) * 100}%`, background: `var(${colorVar})` }} /></div>
             {r.sub && <span className="rank-sub">{r.sub}</span>}
           </div>
+          {onSelect && <span className="rank-go" aria-hidden="true">›</span>}
         </li>
       ))}
     </ul>

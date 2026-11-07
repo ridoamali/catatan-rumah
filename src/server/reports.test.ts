@@ -94,6 +94,20 @@ describe("laporan", () => {
     ]);
   });
 
+  it("detail per kategori: query transaksi Laporan hanya mengembalikan kategori & rentang itu", async () => {
+    const cats = (await get("/api/categories")).json().categories as { id: string; name: string }[];
+    const dapur = cats.find((c) => c.name === "Belanja Dapur")!.id;
+    const r = (await get(`/api/transactions?from=2026-08-01&to=2026-11-01&kind=expense&categoryId=${dapur}&limit=500`)).json();
+    assert.equal(r.totals.count, 2);
+    assert.equal(r.totals.expense, 500_000);
+    assert.ok(r.items.every((t: { categoryName: string }) => t.categoryName === "Belanja Dapur"));
+    assert.deepEqual(r.items.map((t: { occurredOn: string }) => t.occurredOn), ["2026-10-03", "2026-08-05"]);
+
+    const none = (await get("/api/transactions?from=2026-08-01&to=2026-11-01&kind=expense&categoryId=none&limit=500")).json();
+    assert.equal(none.totals.count, 1);
+    assert.equal(none.items[0].amount, 50_000);
+  });
+
   it("per anggota", async () => {
     const r = (await get("/api/reports?from=2026-08&to=2026-10", member)).json();
     // Total sama → urut nama (deterministik).
