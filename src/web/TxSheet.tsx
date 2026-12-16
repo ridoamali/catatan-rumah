@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { api, ApiError, type Category, type Kind, type Transaction } from "./api";
 import { formatNum, parseAmount, todayJakarta } from "./format";
 import { QUICK_AMOUNTS, addToAmount, daysAgo, lastCategoryForMerchant, merchantSuggestions, rankCategories, splitCategories, type HistoryTx } from "./suggest";
+import { resetForNext, type SavedOpts } from "./tambahLagi";
 import { CatDot, Sheet } from "./ui";
 
 type Detail = {
@@ -27,13 +28,15 @@ async function loadHistory(): Promise<HistoryTx[]> {
   return r.items;
 }
 
+export const invalidateHistory = () => { historyCache = null; };
+
 export default function TxSheet({
   open, editing, onClose, onSaved,
 }: {
   open: boolean;
   editing: Transaction | null;
   onClose: () => void;
-  onSaved: (occurredOn: string) => void;
+  onSaved: (occurredOn: string, opts?: SavedOpts) => void;
 }) {
   const [cats, setCats] = useState<Category[]>([]);
   const [d, setD] = useState<Draft>(blank("expense"));
@@ -44,6 +47,7 @@ export default function TxSheet({
   const [archiving, setArchiving] = useState(false);
   const [history, setHistory] = useState<HistoryTx[]>([]);
   const [showAllCats, setShowAllCats] = useState(false);
+  const amountRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -75,8 +79,12 @@ export default function TxSheet({
     setD({ ...d, merchant, categoryId: known && options.some((c) => c.id === known) ? known : d.categoryId });
   }
 
-  async function submit(e: FormEvent) {
+  function submit(e: FormEvent) {
     e.preventDefault();
+    return save(false);
+  }
+
+  async function save(again: boolean) {
     const amount = parseAmount(d.amount);
     if (!amount) return setError("Isi nominal lebih dari 0.");
     const body = {
@@ -86,10 +94,20 @@ export default function TxSheet({
     setBusy(true);
     setError(null);
     try {
-      if (editing) await api(`/api/transactions/${editing.id}`, { method: "PATCH", body });
-      else await api("/api/transactions", { body });
+      if (editing) {
+        await api(`/api/transactions/${editing.id}`, { method: "PATCH", body });
+        historyCache = null;
+        onSaved(d.occurredOn);
+        return;
+      }
+      const { transaction } = await api<{ transaction: Transaction }>("/api/transactions", { body });
       historyCache = null;
-      onSaved(d.occurredOn);
+      if (again) {
+        // Sheet tetap terbuka: efek [open, editing] tidak jalan, jadi draf direset eksplisit.
+        setD((prev) => resetForNext(prev));
+        amountRef.current?.focus();
+      }
+      onSaved(d.occurredOn, { id: transaction.id, again });
     } catch (err) {
       setError(err instanceof ApiError && err.fields ? Object.values(err.fields).flat().join(" ") : (err as Error).message);
     } finally {
@@ -142,7 +160,7 @@ export default function TxSheet({
           <span className="sr-only">Nominal</span>
           <span className="amount-prefix" aria-hidden="true">Rp</span>
           <input
-            name="amount" inputMode="numeric" placeholder="0" autoComplete="off" data-autofocus
+            name="amount" inputMode="numeric" placeholder="0" autoComplete="off" data-autofocus ref={amountRef}
             value={d.amount}
             onChange={(e) => {
               const n = parseAmount(e.target.value);
@@ -235,6 +253,9 @@ export default function TxSheet({
           ) : (
             <button type="button" className="text-btn danger-text" onClick={() => setConfirmDelete(true)}>Hapus</button>
           ))}
+          {!editing && (
+            <button type="button" className="btn ghost wide" disabled={busy} onClick={() => save(true)}>Simpan &amp; tambah lagi</button>
+          )}
           {!confirmDelete && (
             <button type="submit" className="btn primary wide" disabled={busy}>{editing ? "Simpan perubahan" : "Simpan"}</button>
           )}

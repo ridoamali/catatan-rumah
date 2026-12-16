@@ -346,6 +346,7 @@ h3 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; 
   .sheet-actions { position: static; margin: 4px 0 0; padding: 0; border-top: 0; }
 }
 .sheet-actions .btn.wide { flex: 1; }
+.sheet-actions .btn.ghost.wide { flex: 2; padding-inline: 12px; }
 .confirm { display: flex; flex: 1; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 600; }
 .confirm span { flex: 1; }
 
@@ -718,3 +719,20 @@ button.avatar { border: 0; padding: 0; cursor: pointer; }
   color: var(--muted); display: flex; align-items: center;
 }
 .password-toggle:hover { background: var(--fill); color: var(--ink); }
+
+/* Toast: di atas sheet (50) dan tab bar (20); naik di atas tab bar (mobile) atau bar aksi sheet. */
+.toast {
+  position: fixed; z-index: 60; left: 50%; transform: translateX(-50%);
+  bottom: calc(102px + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 24px);
+  display: flex; align-items: center; gap: 14px; padding: 6px 8px 6px 18px; border-radius: var(--pill);
+  background: var(--ink); color: var(--surface); font-weight: 600; box-shadow: var(--float-shadow);
+}
+.toast.raised { bottom: calc(96px + env(safe-area-inset-bottom)); }
+.toast-action {
+  min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--pill); background: none;
+  color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer;
+}
+.toast-action:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+@media (min-width: 900px) {
+  .toast, .toast.raised { bottom: calc(24px + env(safe-area-inset-bottom)); }
+}

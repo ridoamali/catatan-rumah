@@ -3,9 +3,10 @@ import { api, ApiError, type Me, type Transaction } from "./api";
 import AuthScreen from "./AuthScreen";
 import SummaryPage from "./SummaryPage";
 import TransactionsPage from "./TransactionsPage";
-import TxSheet from "./TxSheet";
+import TxSheet, { invalidateHistory } from "./TxSheet";
+import { planAfterSave, type SavedOpts } from "./tambahLagi";
 import { currentMonth, todayJakarta } from "./format";
-import { Icon, type IconName } from "./ui";
+import { Icon, Toast, type IconName } from "./ui";
 
 // Halaman yang jarang dibuka dimuat terpisah agar Beranda terbuka lebih cepat.
 const MembersPage = lazy(() => import("./MembersPage"));
@@ -40,6 +41,9 @@ export default function App() {
   const [month, setMonth] = useState(currentMonth());
   const [sheet, setSheet] = useState<{ open: boolean; editing: Transaction | null }>({ open: false, editing: null });
   const [refreshKey, setRefreshKey] = useState(0);
+  // Toast "Tersimpan · Urungkan". `seq` jadi key agar timer toast baru mulai dari nol.
+  // v1: hanya transaksi baru dari sheet; ubah, hapus, dan hasil scan tidak punya Urungkan.
+  const [toast, setToast] = useState<{ seq: number; message: string; undoId?: string } | null>(null);
   // Status pengingat untuk badge topbar & kartu Beranda; dimuat ulang saat
   // refreshKey berubah (setelah tambah/edit/selesai/hapus pengingat dari
   // halaman Pengingat) — satu fetch, dipakai dua tempat tanpa duplikasi state.
@@ -77,9 +81,23 @@ export default function App() {
 
   const openTx = useCallback((t: Transaction | null) => setSheet({ open: true, editing: t }), []);
   const closeTx = useCallback(() => setSheet((s) => ({ ...s, open: false })), []);
-  const onSaved = useCallback((occurredOn: string) => {
-    setSheet({ open: false, editing: null });
-    setMonth(occurredOn.slice(0, 7));
+  const onSaved = useCallback((occurredOn: string, opts?: SavedOpts) => {
+    const plan = planAfterSave(occurredOn, opts);
+    if (plan.closeSheet) setSheet({ open: false, editing: null });
+    setMonth(plan.month);
+    setRefreshKey((k) => k + 1);
+    if (plan.undoId) setToast((t) => ({ seq: (t?.seq ?? 0) + 1, message: "Tersimpan", undoId: plan.undoId! }));
+  }, []);
+  const undo = useCallback(async (id: string) => {
+    try {
+      await api(`/api/transactions/${id}`, { method: "DELETE" });
+      setToast(null);
+    } catch (e) {
+      // 404 = sudah terhapus (mis. dari perangkat lain): anggap berhasil.
+      if (e instanceof ApiError && e.status === 404) setToast(null);
+      else setToast((t) => ({ seq: (t?.seq ?? 0) + 1, message: "Gagal mengurungkan.", undoId: id })); // tetap bisa dicoba lagi
+    }
+    invalidateHistory();
     setRefreshKey((k) => k + 1);
   }, []);
 
@@ -175,6 +193,13 @@ export default function App() {
       </nav>
 
       <TxSheet open={sheet.open} editing={sheet.editing} onClose={closeTx} onSaved={onSaved} />
+      {/* Wilayah live persisten: wilayah yang baru dipasang bersama isinya sering tidak dibacakan pembaca layar. */}
+      <div role="status">
+        {toast && (
+          <Toast key={toast.seq} message={toast.message} raised={sheet.open} onDismiss={() => setToast(null)}
+            actionLabel={toast.undoId ? "Urungkan" : undefined} onAction={toast.undoId ? () => undo(toast.undoId!) : undefined} />
+        )}
+      </div>
     </div>
   );
 }
