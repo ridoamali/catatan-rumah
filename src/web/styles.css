@@ -50,6 +50,8 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); }
 button, input, select { font: inherit; color: inherit; }
+/* 16px: iOS Safari zooms the page on focus below this. */
+input, select, textarea { font-size: 16px; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -57,7 +59,7 @@ button { cursor: pointer; }
 .muted { color: var(--muted); }
 .grow { flex: 1; min-width: 0; }
 .error { color: var(--neg); margin: 8px 0; font-size: 14px; font-weight: 500; }
-.center { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+.center { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 16px; }
 
 h1, h2, h3 { margin: 0; letter-spacing: -0.02em; }
 h1 { font-size: 28px; line-height: 1.15; font-weight: 750; }
@@ -115,7 +117,7 @@ h3 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; 
 /* =========================================================================
    Layout: rail (desktop) / topbar + tabbar (mobile)
    ========================================================================= */
-.shell { min-height: 100vh; }
+.shell { min-height: 100vh; min-height: 100dvh; }
 .content { width: 100%; max-width: 860px; margin: 0 auto; padding: 16px 16px 120px; }
 .rail { display: none; }
 .topbar {
@@ -146,7 +148,7 @@ h3 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; 
   .topbar, .tabbar, .logout-mobile { display: none; }
   .content { padding: 40px 48px 64px; }
   .rail {
-    position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 4px;
+    position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 4px;
     padding: 28px 18px 20px; border-right: 1px solid var(--line);
   }
   .rail-household { margin: 2px 0 22px; color: var(--muted); font-size: 13px; }
@@ -276,7 +278,7 @@ h3 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; 
    ========================================================================= */
 .sheet-backdrop { position: fixed; inset: 0; z-index: 50; background: var(--backdrop); display: flex; align-items: flex-end; justify-content: center; }
 .sheet {
-  width: 100%; max-height: 92vh; overflow: auto; background: var(--surface);
+  width: 100%; max-height: 92vh; max-height: 92dvh; overflow: auto; background: var(--surface);
   border-radius: 28px 28px 0 0; padding: 8px 20px calc(20px + env(safe-area-inset-bottom));
   box-shadow: var(--float-shadow); animation: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -375,7 +377,7 @@ h3 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; 
 /* =========================================================================
    Auth
    ========================================================================= */
-.auth { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+.auth { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
 .auth-side { display: none; }
 .auth-card { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 14px; }
 .auth-card h1 { font-size: 26px; margin-top: 18px; }
@@ -399,7 +401,8 @@ h3 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; 
   .totals > div { padding: 12px 14px; }
   .totals strong { font-size: 15px; }
   .money-input { width: 140px; }
-  .saved { display: none; }
+  .budget-rows li { flex-wrap: wrap; }
+  .saved { width: 100%; text-align: right; margin-top: -4px; }
   .field-row { grid-template-columns: 1fr; }
 }
 .auth .field input { background: var(--surface); border-color: var(--line); }
