@@ -1,4 +1,5 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { UNDO_TTL_MS } from "./tambahLagi";
 
 export { categoryEmoji, categoryTint } from "./categoryEmoji";
 import { categoryEmoji, categoryTint } from "./categoryEmoji";
@@ -68,6 +69,30 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
         </div>
         {children}
       </div>
+    </div>
+  );
+}
+
+// Toast status (role=status) dengan satu aksi opsional. Hilang otomatis; timer berhenti
+// selama kursor/fokus ada di toast agar tombol aksi tidak lenyap saat ditekan.
+// Ganti `key` di pemanggil untuk memulai toast baru (timer di-reset).
+export function Toast({ message, actionLabel, onAction, onDismiss, raised }: {
+  message: string; actionLabel?: string; onAction?: () => void; onDismiss: () => void; raised?: boolean;
+}) {
+  const [paused, setPaused] = useState(false);
+  const onDismissRef = useRef(onDismiss);
+  onDismissRef.current = onDismiss;
+  useEffect(() => {
+    if (paused) return;
+    const t = setTimeout(() => onDismissRef.current(), UNDO_TTL_MS);
+    return () => clearTimeout(t);
+  }, [paused]);
+  return (
+    <div className={`toast${raised ? " raised" : ""}`} role="status"
+      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+      <span>{message}</span>
+      {actionLabel && <button type="button" className="toast-action" onClick={onAction}>{actionLabel}</button>}
     </div>
   );
 }
