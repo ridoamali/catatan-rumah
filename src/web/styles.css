@@ -318,6 +318,13 @@ h3 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; 
   display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px 7px 10px;
   border-radius: var(--pill); border: 1px solid var(--line); background: var(--surface); font-size: 13px; font-weight: 600;
 }
+.cat-grid .cat-chip { min-height: 40px; }
+.cat-chip.more { color: var(--accent-text); }
+.quick-amounts { display: flex; gap: 8px; margin: -6px 0 0; }
+.quick-chip {
+  min-height: 40px; min-width: 64px; padding: 0 14px; border-radius: var(--pill); border: 1px solid var(--line);
+  background: var(--surface); font-size: 13px; font-weight: 600; color: var(--accent-text);
+}
 .chip-dot { width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 13px; line-height: 1; }
 .cat-chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
 :is(.emoji-dot, .rank-lead, .chip-dot).tint-1 { background: var(--tint-1); } :is(.emoji-dot, .rank-lead, .chip-dot).tint-2 { background: var(--tint-2); } :is(.emoji-dot, .rank-lead, .chip-dot).tint-3 { background: var(--tint-3); }
