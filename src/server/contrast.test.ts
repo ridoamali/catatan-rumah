@@ -4,16 +4,10 @@ import { readFileSync } from "node:fs";
 
 const css = readFileSync(new URL("../web/styles.css", import.meta.url), "utf8");
 
-// Token hex dibaca dari blok :root (terang) dan blok prefers-color-scheme: dark.
-const darkAt = css.indexOf("prefers-color-scheme: dark");
-assert.ok(darkAt > 0, "dark block not found");
-function tokens(block: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const m of block.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6})\s*;/gi)) out[m[1]!] = m[2]!.toLowerCase();
-  return out;
-}
-const light = tokens(css.slice(0, darkAt));
-const dark = { ...light, ...tokens(css.slice(darkAt, css.indexOf("* { box-sizing", darkAt))) };
+// Token hex dibaca dari blok :root. Aplikasi hanya mode terang.
+assert.ok(!css.includes("@media (prefers-color-scheme"), "dark mode intentionally off");
+const light: Record<string, string> = {};
+for (const m of css.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6})\s*;/gi)) light[m[1]!] = m[2]!.toLowerCase();
 
 function lum(hex: string): number {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -38,12 +32,10 @@ const pairs: [string, string, number][] = [
   ["accent", "surface", 3],
 ];
 
-for (const [name, set] of [["light", light], ["dark", dark]] as const) {
-  for (const [fg, bg, min] of pairs) {
-    test(`kontras ${name}: ${fg} di atas ${bg} >= ${min}`, () => {
-      assert.ok(set[fg] && set[bg], `token ${fg}/${bg} missing`);
-      const r = ratio(set[fg]!, set[bg]!);
-      assert.ok(r >= min, `${set[fg]} / ${set[bg]} = ${r.toFixed(2)}`);
-    });
-  }
+for (const [fg, bg, min] of pairs) {
+  test(`kontras: ${fg} di atas ${bg} >= ${min}`, () => {
+    assert.ok(light[fg] && light[bg], `token ${fg}/${bg} missing`);
+    const r = ratio(light[fg]!, light[bg]!);
+    assert.ok(r >= min, `${light[fg]} / ${light[bg]} = ${r.toFixed(2)}`);
+  });
 }

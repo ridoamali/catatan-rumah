@@ -1,10 +1,11 @@
 /* =========================================================================
    Catatan Rumah — "Soft Clean"
    Satu keluarga font (Plus Jakarta Sans), latar krem hangat, satu aksen teal.
-   Bayangan: kartu (--card-shadow, hanya terang) dan elemen mengambang (tab bar, tombol +, sheet).
+   Bayangan: kartu (--card-shadow) dan elemen mengambang (tab bar, tombol +, sheet).
+   Hanya mode terang untuk saat ini (tanpa prefers-color-scheme: dark).
    ========================================================================= */
 
-/* Token terang: Arah A (hangat), aksen teal. Rasio kontras dijaga src/server/contrast.test.ts. */
+/* Token: Arah A (hangat), aksen teal. Rasio kontras dijaga src/server/contrast.test.ts. */
 :root {
   --bg: #faf5ec;
   --surface: #ffffff;
@@ -45,33 +46,6 @@
   word-spacing: 0.03em;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #171411;
-    --surface: #221e19;
-    --ink: #f3ebdd;
-    --ink-2: #d3c9ba;
-    --muted: #a89e90;
-    --line: #322c25;
-    --fill: #2d2721;
-    --accent: #4db6c2;
-    --accent-ink: #14110e;
-    --accent-soft: #2a3937;
-    --accent-text: #7fd0da;
-    --pos: #6cc47c;
-    --pos-fill: #6cc47c;
-    --on-pos: #14110e;
-    --neg: #f0766e;
-    --neg-ink: #14110e;
-    --warn: #f0b84a;
-    --warn-text: #f0b84a;
-    --warn-ink: #14110e;
-    --card-shadow: none;
-    --float-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
-    --backdrop: rgb(0 0 0 / 0.6);
-    color-scheme: dark;
-  }
-}
 
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); }
