@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api, type Me, type Summary, type Transaction, type TxList } from "./api";
 import { currentMonth, formatRp, monthLabel, todayJakarta } from "./format";
 import MonthPicker from "./MonthPicker";
-import { categoryEmoji, Icon } from "./ui";
+import { CatDot, Icon } from "./ui";
 import { TxRow } from "./TransactionsPage";
 import type { Page } from "./App";
 import type { InsightResp } from "./InsightsPage";
@@ -182,7 +182,7 @@ export default function SummaryPage({
               const pct = Math.round((c.spent / c.budget) * 100);
               return (
                 <li key={c.categoryId}>
-                  <span className="emoji-dot" aria-hidden="true">{categoryEmoji(c.name)}</span>
+                  <CatDot name={c.name} />
                   <div className="meter-body">
                     <div className="meter-head">
                       <span className="meter-name">{c.name}</span>
@@ -220,7 +220,7 @@ export default function SummaryPage({
           <ul className="plain-list">
             {withoutBudget.map((c) => (
               <li key={c.categoryId}>
-                <span className="emoji-dot" aria-hidden="true">{categoryEmoji(c.categoryId === "none" ? null : c.name)}</span>
+                <CatDot name={c.categoryId === "none" ? null : c.name} />
                 <span className="grow">{c.name}</span>
                 <span className="num">{formatRp(c.spent)}</span>
               </li>

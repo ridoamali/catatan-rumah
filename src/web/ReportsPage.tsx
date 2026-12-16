@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api, type TxList } from "./api";
 import { ChartCard, GroupedBars, RankBars } from "./charts";
 import { currentMonth, dateLabel, formatNum, formatRp, shiftMonth } from "./format";
-import { categoryEmoji, Icon, Sheet } from "./ui";
+import { categoryEmoji, categoryTint, CatDot, Icon, Sheet } from "./ui";
 
 type Report = {
   from: string; to: string; months: string[];
@@ -169,7 +169,7 @@ export default function ReportsPage({ onGoAI }: { onGoAI?: () => void }) {
                         }}
                         rows={r.byCategory.map((c) => ({
                           key: c.categoryId, label: c.name, value: c.total,
-                          lead: categoryEmoji(c.categoryId === "none" ? null : c.name),
+                          lead: categoryEmoji(c.categoryId === "none" ? null : c.name), tint: categoryTint(c.categoryId === "none" ? null : c.name),
                           sub: `${c.count} transaksi · klik untuk detail`,
                         }))}
                       />
@@ -295,7 +295,7 @@ export default function ReportsPage({ onGoAI }: { onGoAI?: () => void }) {
                 <ul className="tx-rows cat-tx-rows">
                   {catTx.items.map((t) => (
                     <li key={t.id} className="cat-tx-item">
-                      <span className="emoji-dot" aria-hidden="true">{categoryEmoji(t.categoryName, t.kind)}</span>
+                      <CatDot name={t.categoryName} kind={t.kind} />
                       <span className="tx-text">
                         <span className="tx-title">{t.merchant || (t.kind === "income" ? "Pemasukan" : "Pengeluaran")}</span>
                         <span className="tx-meta">

@@ -143,7 +143,7 @@ function Legend({ series }: { series: Series[] }) {
 export function RankBars({
   rows, colorVar = "--series-1", ariaLabel, onSelect,
 }: {
-  rows: { key: string; label: string; value: number; lead?: ReactNode; sub?: string }[];
+  rows: { key: string; label: string; value: number; lead?: ReactNode; tint?: number; sub?: string }[];
   colorVar?: string;
   ariaLabel: string;
   /** Bila diisi, tiap baris bisa diklik/diaktifkan lewat keyboard. */
@@ -168,7 +168,7 @@ export function RankBars({
             }
           } : undefined}
         >
-          {r.lead && <span className="rank-lead" aria-hidden="true">{r.lead}</span>}
+          {r.lead && <span className={`rank-lead${r.tint ? ` tint-${r.tint}` : ""}`} aria-hidden="true">{r.lead}</span>}
           <div className="rank-body">
             <div className="rank-head">
               <span className="rank-label">{r.label}</span>

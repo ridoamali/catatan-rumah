@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, type Kind, type Transaction, type TxList } from "./api";
 import { dateLabel, formatRp } from "./format";
 import MonthPicker from "./MonthPicker";
-import { categoryEmoji, Icon } from "./ui";
+import { CatDot, Icon } from "./ui";
 
 const SOURCE_LABEL: Record<Transaction["source"], string> = { web: "", scan: "Scan", telegram: "Telegram", import: "Impor" };
 
@@ -14,7 +14,7 @@ export function TxRow({ t, onOpen, showDate = false }: { t: Transaction; onOpen:
   return (
     <li>
       <button type="button" className="tx-row" onClick={() => onOpen(t)} aria-label={`Ubah ${title} ${formatRp(t.amount)}`}>
-        <span className="emoji-dot" aria-hidden="true">{categoryEmoji(t.categoryName, t.kind)}</span>
+        <CatDot name={t.categoryName} kind={t.kind} />
         <span className="tx-text">
           <span className="tx-title">{title}</span>
           <span className="tx-meta">{meta}{t.note ? ` — ${t.note}` : ""}</span>

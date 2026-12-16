@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { api, ApiError, type Category, type Kind, type Transaction } from "./api";
 import { formatNum, parseAmount, todayJakarta } from "./format";
-import { categoryEmoji, Sheet } from "./ui";
+import { CatDot, Sheet } from "./ui";
 
 type Detail = {
   items: { name: string; qty: number; unitPrice: number | null; total: number }[];
@@ -129,7 +129,7 @@ export default function TxSheet({
           {options.map((c) => (
             <button key={c.id} type="button" className={`cat-chip ${d.categoryId === c.id ? "on" : ""}`} aria-pressed={d.categoryId === c.id}
               onClick={() => setD({ ...d, categoryId: d.categoryId === c.id ? "" : c.id })}>
-              <span aria-hidden="true">{categoryEmoji(c.name, c.kind)}</span>{c.name}
+              <CatDot className="chip-dot" name={c.name} kind={c.kind} />{c.name}
             </button>
           ))}
         </fieldset>

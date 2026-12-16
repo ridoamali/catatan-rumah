@@ -1,25 +1,11 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
-// Emoji per kategori (dicocokkan dari nama; kategori buatan sendiri memakai label default).
-const EMOJI: Record<string, string> = {
-  "belanja dapur": "🛒",
-  "makan di luar": "🍜",
-  transportasi: "🛵",
-  "listrik & air": "💡",
-  "internet & pulsa": "📶",
-  kesehatan: "💊",
-  pendidikan: "🎓",
-  "kebutuhan rumah": "🏠",
-  hiburan: "🎬",
-  cicilan: "💳",
-  gaji: "💼",
-  "usaha / freelance": "💻",
-};
-export function categoryEmoji(name: string | null | undefined, kind: "expense" | "income" = "expense") {
-  if (!name) return kind === "income" ? "✨" : "🧾";
-  const key = name.trim().toLowerCase();
-  if (key === "lain-lain") return kind === "income" ? "✨" : "📦";
-  return EMOJI[key] ?? "🏷️";
+export { categoryEmoji, categoryTint } from "./categoryEmoji";
+import { categoryEmoji, categoryTint } from "./categoryEmoji";
+
+// Lingkaran ikon kategori: emoji di atas tint pastel yang stabil per nama (lihat categoryTint).
+export function CatDot({ name, kind = "expense", className = "emoji-dot" }: { name: string | null | undefined; kind?: "expense" | "income"; className?: string }) {
+  return <span className={`${className} tint-${categoryTint(name)}`} aria-hidden="true">{categoryEmoji(name, kind)}</span>;
 }
 
 // Ikon garis 24px, stroke mengikuti currentColor.

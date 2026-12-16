@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, ApiError, type Budget, type Category, type Kind, type Me } from "./api";
 import { formatNum, formatRp, parseAmount } from "./format";
-import { categoryEmoji } from "./ui";
+import { categoryEmoji, CatDot } from "./ui";
 
 export default function BudgetsPage({ me }: { me: Me }) {
   const isOwner = me.user.role === "owner";
@@ -85,7 +85,7 @@ export default function BudgetsPage({ me }: { me: Me }) {
         <ul className="budget-rows">
           {budgets.map((b) => (
             <li key={b.categoryId}>
-              <span className="emoji-dot" aria-hidden="true">{categoryEmoji(b.name)}</span>
+              <CatDot name={b.name} />
               <span className="grow">{b.name}</span>
               {isOwner ? (
                 <label className="money-input">
