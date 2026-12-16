@@ -1,28 +1,37 @@
 /* =========================================================================
    Catatan Rumah — "Soft Clean"
-   Satu keluarga font (Plus Jakarta Sans), latar putih dingin, satu aksen indigo.
-   Bayangan hanya untuk elemen yang mengambang (tab bar, tombol +, sheet).
+   Satu keluarga font (Plus Jakarta Sans), latar krem hangat, satu aksen teal.
+   Bayangan: kartu (--card-shadow, hanya terang) dan elemen mengambang (tab bar, tombol +, sheet).
    ========================================================================= */
 
+/* Token terang: Arah A (hangat), aksen teal. Rasio kontras dijaga src/server/contrast.test.ts. */
 :root {
-  --bg: #f5f6f8;
+  --bg: #faf5ec;
   --surface: #ffffff;
-  --ink: #17171c;
-  --ink-2: #4a4d57;
-  --muted: #6b6e7a;
-  --line: #e6e7ec;
-  --fill: #eef0f3;
-  --accent: #5b4bff;
+  --ink: #2b2620;
+  --ink-2: #4f473d;
+  --muted: #6e665b;
+  --line: #efe6d8;
+  --fill: #f1e9dc;
+  --accent: #1d7a86;
   --accent-ink: #ffffff;
-  --accent-soft: #eeecff;
-  --accent-text: #4636e8;
-  --pos: #0b8a5f;
-  --neg: #d93a40;
-  --warn: #f5a524;
-  --warn-text: #9a6200;
-  --float-shadow: 0 10px 30px rgb(23 23 28 / 0.12), 0 2px 6px rgb(23 23 28 / 0.06);
+  --accent-soft: #e3f0f1;
+  --accent-text: #17636d;
+  --pos: #2c7a3b;
+  --pos-fill: #3e9b4f;
+  --on-pos: #ffffff;
+  --neg: #c93a32;
+  --neg-ink: #ffffff;
+  --warn: #e0a030;
+  --warn-text: #8a5a00;
+  --warn-ink: #2b2620;
+  --card-shadow: 0 2px 10px rgb(120 95 50 / 0.1);
+  --float-shadow: 0 10px 30px rgb(43 38 32 / 0.12), 0 2px 6px rgb(43 38 32 / 0.06);
+  --backdrop: rgb(23 20 17 / 0.45);
+  --series-1: var(--accent);
+  --series-2: var(--pos-fill);
 
-  --r-lg: 24px;
+  --r-lg: 20px;
   --r-md: 14px;
   --pill: 999px;
 
@@ -38,22 +47,28 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #15141c;
-    --surface: #1e1d28;
-    --ink: #f1f0f7;
-    --ink-2: #c9c7d6;
-    --muted: #9a97ab;
-    --line: #2d2c3a;
-    --fill: #262533;
-    --accent: #8c80ff;
-    --accent-ink: #14112e;
-    --accent-soft: #2a2650;
-    --accent-text: #b3abff;
-    --pos: #3dd68c;
-    --neg: #ff6b70;
-    --warn: #ffc53d;
-    --warn-text: #ffc53d;
-    --float-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
+    --bg: #171411;
+    --surface: #221e19;
+    --ink: #f3ebdd;
+    --ink-2: #d3c9ba;
+    --muted: #a89e90;
+    --line: #322c25;
+    --fill: #2d2721;
+    --accent: #4db6c2;
+    --accent-ink: #14110e;
+    --accent-soft: #2a3937;
+    --accent-text: #7fd0da;
+    --pos: #6cc47c;
+    --pos-fill: #6cc47c;
+    --on-pos: #14110e;
+    --neg: #f0766e;
+    --neg-ink: #14110e;
+    --warn: #f0b84a;
+    --warn-text: #f0b84a;
+    --warn-ink: #14110e;
+    --card-shadow: none;
+    --float-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+    --backdrop: rgb(0 0 0 / 0.6);
     color-scheme: dark;
   }
 }
