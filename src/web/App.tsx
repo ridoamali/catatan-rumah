@@ -95,7 +95,7 @@ export default function App() {
     } catch (e) {
       // 404 = sudah terhapus (mis. dari perangkat lain): anggap berhasil.
       if (e instanceof ApiError && e.status === 404) setToast(null);
-      else setToast((t) => ({ seq: (t?.seq ?? 0) + 1, message: "Gagal mengurungkan." }));
+      else setToast((t) => ({ seq: (t?.seq ?? 0) + 1, message: "Gagal mengurungkan.", undoId: id })); // tetap bisa dicoba lagi
     }
     invalidateHistory();
     setRefreshKey((k) => k + 1);
@@ -193,10 +193,13 @@ export default function App() {
       </nav>
 
       <TxSheet open={sheet.open} editing={sheet.editing} onClose={closeTx} onSaved={onSaved} />
-      {toast && (
-        <Toast key={toast.seq} message={toast.message} raised={sheet.open} onDismiss={() => setToast(null)}
-          actionLabel={toast.undoId ? "Urungkan" : undefined} onAction={toast.undoId ? () => undo(toast.undoId!) : undefined} />
-      )}
+      {/* Wilayah live persisten: wilayah yang baru dipasang bersama isinya sering tidak dibacakan pembaca layar. */}
+      <div role="status">
+        {toast && (
+          <Toast key={toast.seq} message={toast.message} raised={sheet.open} onDismiss={() => setToast(null)}
+            actionLabel={toast.undoId ? "Urungkan" : undefined} onAction={toast.undoId ? () => undo(toast.undoId!) : undefined} />
+        )}
+      </div>
     </div>
   );
 }

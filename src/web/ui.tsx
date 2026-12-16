@@ -73,9 +73,9 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
   );
 }
 
-// Toast status (role=status) dengan satu aksi opsional. Hilang otomatis; timer berhenti
+// Toast dengan satu aksi opsional. Hilang otomatis; timer berhenti
 // selama kursor/fokus ada di toast agar tombol aksi tidak lenyap saat ditekan.
-// Ganti `key` di pemanggil untuk memulai toast baru (timer di-reset).
+// Pemanggil membungkusnya di wilayah role="status". Ganti `key` untuk memulai toast baru (timer di-reset).
 export function Toast({ message, actionLabel, onAction, onDismiss, raised }: {
   message: string; actionLabel?: string; onAction?: () => void; onDismiss: () => void; raised?: boolean;
 }) {
@@ -88,7 +88,7 @@ export function Toast({ message, actionLabel, onAction, onDismiss, raised }: {
     return () => clearTimeout(t);
   }, [paused]);
   return (
-    <div className={`toast${raised ? " raised" : ""}`} role="status"
+    <div className={`toast${raised ? " raised" : ""}`}
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <span>{message}</span>

@@ -346,6 +346,7 @@ h3 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; 
   .sheet-actions { position: static; margin: 4px 0 0; padding: 0; border-top: 0; }
 }
 .sheet-actions .btn.wide { flex: 1; }
+.sheet-actions .btn.ghost.wide { flex: 2; padding-inline: 12px; }
 .confirm { display: flex; flex: 1; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 600; }
 .confirm span { flex: 1; }
 
