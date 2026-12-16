@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, type TxList } from "./api";
 import { ChartCard, GroupedBars, RankBars } from "./charts";
 import { currentMonth, dateLabel, formatNum, formatRp, shiftMonth } from "./format";
+import { rataBulanLengkap } from "./reportMath";
 import { categoryEmoji, categoryTint, CatDot, Icon, Sheet } from "./ui";
 
 type Report = {
@@ -88,6 +89,10 @@ export default function ReportsPage({ onGoAI }: { onGoAI?: () => void }) {
 
   const openCategory = (c: { categoryId: string; name: string }) => setSel(c);
 
+  const cur = currentMonth();
+  const rata = r ? rataBulanLengkap(r.monthly, cur) : null;
+  const avgLabel = rata?.lengkap ? "rata-rata bulan lengkap" : "rata-rata";
+  const partialNote = r?.monthly.some((m) => m.month === cur) ? `*${MONTHS_LONG[Number(cur.slice(5)) - 1]} belum selesai` : null;
   const empty = r && r.totals.expense === 0 && r.totals.income === 0;
 
   return (
@@ -119,7 +124,7 @@ export default function ReportsPage({ onGoAI }: { onGoAI?: () => void }) {
           <p className="lede report-range">{mLong(r.from)} – {mLong(r.to)}</p>
           <div className="totals totals-4" data-testid="report-totals">
             <div><span>Total keluar</span><strong className="num">{formatRp(r.totals.expense)}</strong></div>
-            <div><span>Rata-rata / bulan</span><strong className="num">{formatRp(r.totals.avgMonthlyExpense)}</strong></div>
+            <div><span>{rata?.lengkap ? "Rata-rata bulan lengkap" : "Rata-rata / bulan"}</span><strong className="num">{formatRp(rata?.avg ?? 0)}</strong></div>
             <div><span>Total masuk</span><strong className="num">{formatRp(r.totals.income)}</strong></div>
             <div><span>Selisih</span><strong className={`num ${r.totals.net < 0 ? "neg" : ""}`}>{r.totals.net < 0 ? "−" : ""}{formatRp(Math.abs(r.totals.net))}</strong></div>
           </div>
@@ -136,21 +141,27 @@ export default function ReportsPage({ onGoAI }: { onGoAI?: () => void }) {
                     data={r.monthly}
                     series={[
                       { key: "expense", label: "Keluar", colorVar: "--series-1" },
-                      { key: "income", label: "Masuk", colorVar: "--series-2" },
+                      { key: "income", label: "Masuk", colorVar: "--series-2", outlineVar: "--pos" },
                     ]}
+                    avgLine={rata && rata.avg > 0 ? { value: rata.avg, label: avgLabel } : undefined}
+                    partial={(d) => d.month === cur}
                     xLabel={(d, i) => mShort(String(d.month), i === 0 || String(d.month).endsWith("-01"))}
                     xLabelLong={(d) => mLong(String(d.month))}
-                    ariaLabel={`Grafik pengeluaran dan pemasukan per bulan, ${mLong(r.from)} sampai ${mLong(r.to)}`}
+                    ariaLabel={`Grafik pengeluaran dan pemasukan per bulan, ${mLong(r.from)} sampai ${mLong(r.to)}.${partialNote ? ` ${partialNote.slice(1)}.` : ""}`}
                   />
                 }
+                note={partialNote}
                 table={
                   <table className="table data-table">
                     <thead><tr><th>Bulan</th><th className="right">Keluar</th><th className="right">Masuk</th></tr></thead>
                     <tbody>
                       {r.monthly.map((m) => (
-                        <tr key={m.month}><td>{mLong(m.month)}</td><td className="right num">{formatRp(m.expense)}</td><td className="right num">{formatRp(m.income)}</td></tr>
+                        <tr key={m.month}><td>{mLong(m.month)}{m.month === cur ? "*" : ""}</td><td className="right num">{formatRp(m.expense)}</td><td className="right num">{formatRp(m.income)}</td></tr>
                       ))}
                     </tbody>
+                    {rata && rata.avg > 0 && (
+                      <tfoot><tr><td>{avgLabel[0].toUpperCase() + avgLabel.slice(1)}</td><td className="right num">{formatRp(rata.avg)}</td><td /></tr></tfoot>
+                    )}
                   </table>
                 }
               />

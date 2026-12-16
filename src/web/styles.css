@@ -554,6 +554,10 @@ button.avatar { border: 0; padding: 0; cursor: pointer; }
 .legend { list-style: none; display: flex; gap: 16px; margin: 0 0 10px; padding: 0; font-size: 13px; color: var(--ink-2); font-weight: 600; }
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
 .legend .swatch { width: 12px; height: 12px; border-radius: 3px; }
+.legend .swatch-avg { width: 16px; height: 0; border-top: 2px dashed var(--ink-2); }
+.gb .avg-line { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.gb .avg-label { fill: var(--ink-2); font-size: 11px; font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.chart-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
 .tooltip {
   position: absolute; transform: translateX(-50%); pointer-events: none; z-index: 2; min-width: 168px;
   background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { formatRp } from "./format";
 
 // ---------------------------------------------------------------------------
@@ -46,17 +46,25 @@ function barPath(x: number, y: number, w: number, h: number) {
 // Grouped bar: tren bulanan (Keluar vs Masuk)
 // ---------------------------------------------------------------------------
 
-export type Series = { key: string; label: string; colorVar: string };
+/** `outlineVar`: kontur 1,5px (mis. Masuk) agar tak hanya bergantung pada warna isi. */
+export type Series = { key: string; label: string; colorVar: string; outlineVar?: string };
 
 export function GroupedBars({
-  data, series, xLabel, xLabelLong, ariaLabel,
+  data, series, xLabel, xLabelLong, ariaLabel, avgLine, partial,
 }: {
   data: Record<string, number | string>[];
   series: Series[];
   xLabel: (row: Record<string, number | string>, i: number) => string;
   xLabelLong: (row: Record<string, number | string>) => string;
   ariaLabel: string;
+  /** Garis putus-putus pada nilai ini (seri pertama), mis. rata-rata bulan lengkap. */
+  avgLine?: { value: number; label: string };
+  /** Baris yang belum selesai (bulan berjalan): batang diarsir. */
+  partial?: (row: Record<string, number | string>) => boolean;
 }) {
+  // Id pattern unik per instance chart (useId memuat ":" → dibersihkan untuk url(#…)).
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const hatchId = (si: number) => `hatch-${uid}-${si}`;
   const [ref, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
   const H = 220, top = 12, bottom = 28, left = 44, right = 4;
@@ -72,9 +80,17 @@ export function GroupedBars({
 
   return (
     <div className="gb" ref={ref}>
-      <Legend series={series} />
+      <Legend series={series} avgLabel={avgLine?.label} />
       {width > 0 && (
-        <svg width={width} height={H} role="img" aria-label={ariaLabel} onPointerLeave={() => setActive(null)}>
+        <svg width={width} height={H} role="group" aria-label={ariaLabel} onPointerLeave={(e) => { if (e.pointerType === "mouse") setActive(null); }}>
+          <defs>
+            {series.map((s, si) => (
+              <pattern key={s.key} id={hatchId(si)} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="6" height="6" style={{ fill: `var(${s.colorVar})`, opacity: 0.35 }} />
+                <rect width="3" height="6" style={{ fill: `var(${s.colorVar})` }} />
+              </pattern>
+            ))}
+          </defs>
           {ticks.map((t) => (
             <g key={t}>
               <line x1={left} x2={width - right} y1={y(t)} y2={y(t)} className={t === 0 ? "axis-base" : "grid"} />
@@ -84,12 +100,21 @@ export function GroupedBars({
           {data.map((d, i) => {
             const cx = left + i * colW;
             const gx = cx + (colW - groupW) / 2;
+            const isPartial = partial?.(d) ?? false;
             return (
               <g key={i}>
                 {active === i && <rect x={cx + 2} y={top} width={colW - 4} height={plotH} rx={8} className="col-hover" />}
                 {series.map((s, si) => {
                   const v = Number(d[s.key]) || 0;
-                  return <path key={s.key} d={barPath(gx + si * (barW + gap), y(v), barW, y(0) - y(v))} style={{ fill: `var(${s.colorVar})` }} />;
+                  return (
+                    <path
+                      key={s.key} d={barPath(gx + si * (barW + gap), y(v), barW, y(0) - y(v))}
+                      style={{
+                        fill: isPartial ? `url(#${hatchId(si)})` : `var(${s.colorVar})`,
+                        ...(s.outlineVar ? { stroke: `var(${s.outlineVar})`, strokeWidth: 1.5 } : {}),
+                      }}
+                    />
+                  );
                 })}
                 {(!everyOther || i % 2 === 0 || i === data.length - 1) && (
                   <text x={cx + colW / 2} y={H - 8} textAnchor="middle" className="tick x">{xLabel(d, i)}</text>
@@ -97,14 +122,25 @@ export function GroupedBars({
                 {/* Area hit = seluruh kolom bulan (lebih besar dari bar). */}
                 <rect
                   x={cx} y={top} width={colW} height={plotH + bottom} fill="transparent" tabIndex={0}
-                  aria-label={`${xLabelLong(d)}: ${series.map((s) => `${s.label} ${formatRp(Number(d[s.key]) || 0)}`).join(", ")}`}
-                  onPointerEnter={() => setActive(i)} onPointerMove={() => setActive(i)}
+                  role="button" aria-pressed={active === i}
+                  aria-label={`${xLabelLong(d)}${isPartial ? " (belum selesai)" : ""}: ${series.map((s) => `${s.label} ${formatRp(Number(d[s.key]) || 0)}`).join(", ")}`}
+                  // Mouse: hover. Sentuh/pena: ketuk untuk buka/tutup (tanpa hover, pointerenter ikut terpicu saat ketuk).
+                  onPointerEnter={(e) => { if (e.pointerType === "mouse") setActive(i); }}
+                  onPointerMove={(e) => { if (e.pointerType === "mouse") setActive(i); }}
+                  onPointerDown={(e) => { if (e.pointerType !== "mouse") setActive((a) => (a === i ? null : i)); }}
+                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActive((a) => (a === i ? null : i)); } else if (e.key === "Escape") setActive(null); }}
                   onFocus={() => setActive(i)} onBlur={() => setActive(null)}
                   className="hit"
                 />
               </g>
             );
           })}
+          {avgLine && avgLine.value > 0 && (
+            <g aria-hidden="true">
+              <line x1={left} x2={width - right} y1={y(avgLine.value)} y2={y(avgLine.value)} className="avg-line" />
+              <text x={width - right - 2} y={y(avgLine.value) - 5} textAnchor="end" className="avg-label">{avgLine.label} {compactRp(avgLine.value)}</text>
+            </g>
+          )}
         </svg>
       )}
       {active !== null && data[active] && (
@@ -112,10 +148,10 @@ export function GroupedBars({
           className="tooltip" role="presentation"
           style={{ left: Math.min(Math.max(left + active * colW + colW / 2, 90), width - 90), top: 34 }}
         >
-          <div className="tt-title">{xLabelLong(data[active])}</div>
+          <div className="tt-title">{xLabelLong(data[active])}{partial?.(data[active]) ? " *" : ""}</div>
           {series.map((s) => (
             <div key={s.key} className="tt-row">
-              <span className="tt-key" style={{ background: `var(${s.colorVar})` }} />
+              <span className="tt-key" style={{ background: `var(${s.colorVar})`, ...(s.outlineVar ? { boxShadow: `0 0 0 1px var(${s.outlineVar})` } : {}) }} />
               <strong className="num">{formatRp(Number(data[active][s.key]) || 0)}</strong>
               <span className="tt-label">{s.label}</span>
             </div>
@@ -126,12 +162,13 @@ export function GroupedBars({
   );
 }
 
-function Legend({ series }: { series: Series[] }) {
+function Legend({ series, avgLabel }: { series: Series[]; avgLabel?: string }) {
   return (
     <ul className="legend">
       {series.map((s) => (
-        <li key={s.key}><span className="swatch" style={{ background: `var(${s.colorVar})` }} />{s.label}</li>
+        <li key={s.key}><span className="swatch" style={{ background: `var(${s.colorVar})`, ...(s.outlineVar ? { boxShadow: `inset 0 0 0 1.5px var(${s.outlineVar})` } : {}) }} />{s.label}</li>
       ))}
+      {avgLabel && <li><span className="swatch-avg" aria-hidden="true" />{avgLabel}</li>}
     </ul>
   );
 }
@@ -192,8 +229,8 @@ export function RankBars({
 // ---------------------------------------------------------------------------
 
 export function ChartCard({
-  title, sub, chart, table,
-}: { title: string; sub?: string; chart: ReactNode; table?: ReactNode }) {
+  title, sub, chart, table, note,
+}: { title: string; sub?: string; chart: ReactNode; table?: ReactNode; note?: string | null }) {
   const [view, setView] = useState<"chart" | "table">("chart");
   return (
     <section className="block chart-card">
@@ -213,6 +250,7 @@ export function ChartCard({
         )}
       </div>
       {view === "chart" || !table ? chart : table}
+      {note && <p className="chart-note">{note}</p>}
     </section>
   );
 }
