@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type Me, type Summary, type Transaction, type TxList } from "./api";
-import { currentMonth, formatRp, monthLabel, todayJakarta } from "./format";
+import { formatRp, monthLabel } from "./format";
+import { daysInMonth, monthPhase, perHari, remaining, sisaBulan, urutMeter, usageTone, type Tone } from "./homeMath";
 import MonthPicker from "./MonthPicker";
 import { CatDot, Icon } from "./ui";
 import { TxRow } from "./TransactionsPage";
@@ -9,17 +10,11 @@ import type { InsightResp } from "./InsightsPage";
 import type { ReminderItem } from "./RemindersPage";
 
 // Status anggaran: warna selalu disertai ikon + label (tidak mengandalkan warna saja).
-function budgetStatus(spent: number, budget: number) {
-  const pct = spent / budget;
-  if (pct > 1) return { key: "critical", icon: "▲", label: "Lewat anggaran" };
-  if (pct >= 0.8) return { key: "warning", icon: "●", label: "Hampir habis" };
-  return { key: "good", icon: "✓", label: "Aman" };
-}
-
-function daysInMonth(month: string) {
-  const [y, m] = month.split("-").map(Number);
-  return new Date(Date.UTC(y, m, 0)).getUTCDate();
-}
+const STATUS: Record<Tone, { icon: string; label: string }> = {
+  ok: { icon: "✓", label: "Aman" },
+  warn: { icon: "●", label: "Hampir habis" },
+  neg: { icon: "▲", label: "Lewat anggaran" },
+};
 
 function changeSentence(cur: number, prev: number, what: string, prevMonth: string) {
   if (prev === 0) return null;
@@ -55,7 +50,7 @@ export default function SummaryPage({
   }, [month, refreshKey]);
 
   const monthName = monthLabel(month).split(" ")[0];
-  const withBudget = s?.byCategory.filter((c) => c.budget > 0) ?? [];
+  const withBudget = urutMeter(s?.byCategory ?? []);
   const withoutBudget = s?.byCategory.filter((c) => c.budget === 0) ?? [];
 
   // Kartu Pengingat Terdekat: aktif saja, urut jatuh tempo siklus berjalan
@@ -66,14 +61,16 @@ export default function SummaryPage({
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id))
     .slice(0, 2);
 
-  // Ritme: hari berjalan vs porsi dana yang sudah terpakai (terhadap anggaran, atau pemasukan bila belum ada anggaran).
+  // Hero: sisa terhadap anggaran (atau pemasukan bila belum ada anggaran).
+  const hero = s ? sisaBulan(s) : null;
+  const phase = monthPhase(month, today);
   const total = daysInMonth(month);
-  const day = month === currentMonth() ? Number(todayJakarta().slice(8, 10)) : month < currentMonth() ? total : 0;
-  const base = s ? (s.budgetTotal > 0 ? s.budgetTotal : s.income) : 0;
-  const baseLabel = s && s.budgetTotal > 0 ? "anggaran" : "pemasukan";
-  const usedPct = s && base > 0 ? (s.expense / base) * 100 : null;
+  const day = Number(today.slice(8, 10));
+  const heroTone = hero && s ? usageTone(s.expense, hero.base) : "ok";
+  const heroPct = hero && s ? (s.expense / hero.base) * 100 : 0;
   const dayPct = (day / total) * 100;
-  const ahead = usedPct !== null && day > 0 && usedPct > dayPct + 10;
+  const ahead = phase === "current" && heroTone === "ok" && heroPct > dayPct + 10;
+  const daily = hero ? perHari(month, today, hero.sisa) : null;
 
   return (
     <>
@@ -85,6 +82,26 @@ export default function SummaryPage({
 
       {s && (
         <section className="hero" aria-label="Ringkasan bulan">
+          {hero && (
+            <div className="sisa">
+              <p className="sisa-label">Sisa bulan ini{hero.basis === "pemasukan" && " · dari pemasukan"}</p>
+              <p className={`hero-num ${hero.sisa < 0 ? "neg" : ""}`} data-testid="sum-sisa">
+                {hero.sisa < 0 ? `Lewat ${formatRp(-hero.sisa)}` : formatRp(hero.sisa)}
+              </p>
+              <p className="hero-sub">
+                Terpakai <strong>{formatRp(s.expense)}</strong> dari {formatRp(hero.base)}
+                {daily && <> · ≈ <strong>{formatRp(daily.perHari)}</strong>/hari, {daily.hariTersisa} hari lagi</>}
+              </p>
+              <div className="pace">
+                <div className="pace-track" role="img" aria-label={`Terpakai ${Math.round(heroPct)}% dari ${hero.basis}${phase === "current" ? `; hari ke-${day} dari ${total}` : ""}`}>
+                  <span className={`pace-fill ${heroTone}`} style={{ width: `${Math.min(heroPct, 100)}%` }} />
+                  {phase === "current" && <span className="pace-day" style={{ left: `${dayPct}%` }} />}
+                </div>
+                {ahead && <p className="pace-note">▲ Pengeluaran lebih cepat dari ritme bulan ini.</p>}
+              </div>
+            </div>
+          )}
+
           {s.expense === 0 && s.income === 0 ? (
             <>
               <p className="hero-line">{monthName} belum ada catatan.</p>
@@ -92,33 +109,19 @@ export default function SummaryPage({
             </>
           ) : (
             <>
-              <p className="hero-line">
+              <p className={`hero-line ${hero ? "compact" : ""}`}>
                 <span>{monthName} ini keluar</span>
-                <strong className="hero-num" data-testid="sum-expense">{formatRp(s.expense)}</strong>
+                <strong className={`hero-num ${hero ? "soft" : ""}`} data-testid="sum-expense">{formatRp(s.expense)}</strong>
                 {s.income > 0 && (
                   <span>dari <strong className="hero-num soft">{formatRp(s.income)}</strong> yang masuk.</span>
                 )}
               </p>
               <p className="hero-sub">
-                {s.income > 0 && (s.net >= 0
+                {s.income > 0 && hero?.basis !== "pemasukan" && (s.net >= 0
                   ? <>Masih tersisa <strong>{formatRp(s.net)}</strong>. </>
                   : <>Defisit <strong className="neg">{formatRp(-s.net)}</strong>. </>)}
                 {changeSentence(s.expense, s.previous.expense, "Pengeluaran", s.previous.month)}
               </p>
-
-              {usedPct !== null && day > 0 && (
-                <div className="pace">
-                  <div className="pace-track" role="img" aria-label={`Hari ke-${day} dari ${total}; terpakai ${Math.round(usedPct)}% dari ${baseLabel}`}>
-                    <span className={`pace-fill ${ahead ? "ahead" : ""}`} style={{ width: `${Math.min(usedPct, 100)}%` }} />
-                    <span className="pace-day" style={{ left: `${dayPct}%` }} />
-                  </div>
-                  <div className="pace-legend">
-                    <span>Terpakai <strong>{Math.round(usedPct)}%</strong> dari {baseLabel}</span>
-                    <span>Hari ke-{day} dari {total}</span>
-                  </div>
-                  {ahead && <p className="pace-note">▲ Pengeluaran lebih cepat dari ritme bulan ini.</p>}
-                </div>
-              )}
             </>
           )}
         </section>
@@ -173,28 +176,29 @@ export default function SummaryPage({
       {s && withBudget.length > 0 && (
         <section className="block">
           <div className="block-head">
-            <h2>Anggaran</h2>
+            <h2>Paling terpakai</h2>
             <button type="button" className="text-btn" onClick={() => onGo("anggaran")}>Atur</button>
           </div>
           <ul className="meters">
             {withBudget.map((c) => {
-              const st = budgetStatus(c.spent, c.budget);
+              const tone = usageTone(c.spent, c.budget);
+              const st = STATUS[tone];
               const pct = Math.round((c.spent / c.budget) * 100);
+              const left = remaining(c.budget, c.spent);
               return (
                 <li key={c.categoryId}>
                   <CatDot name={c.name} />
                   <div className="meter-body">
                     <div className="meter-head">
                       <span className="meter-name">{c.name}</span>
-                      <span className="num">{formatRp(c.spent)}<span className="muted"> / {formatRp(c.budget)}</span></span>
+                      <span className="num">{pct}%</span>
                     </div>
-                    <div className={`meter ${st.key}`} role="meter" aria-label={`${c.name}: ${pct}% dari anggaran`}
+                    <div className={`meter ${tone}`} role="meter" aria-label={`${c.name}: ${formatRp(c.spent)} dari ${formatRp(c.budget)}`}
                       aria-valuemin={0} aria-valuemax={c.budget} aria-valuenow={c.spent}>
                       <span style={{ width: `${Math.min(100, pct)}%` }} />
                     </div>
-                    <span className={`bstatus ${st.key}`}>
-                      <span aria-hidden="true">{st.icon}</span> {st.label}, {pct}%
-                      {c.spent > c.budget && ` (lebih ${formatRp(c.spent - c.budget)})`}
+                    <span className={`bstatus ${tone}`}>
+                      <span aria-hidden="true">{st.icon}</span> {st.label} · {left < 0 ? `Lewat ${formatRp(-left)}` : `Sisa ${formatRp(left)}`}
                     </span>
                   </div>
                 </li>
