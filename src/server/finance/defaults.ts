@@ -6,6 +6,8 @@ export const DEFAULT_CATEGORIES = {
   expense: [
     "Belanja Dapur",
     "Makan di Luar",
+    "WFC",
+    "Jajan",
     "Transportasi",
     "Listrik & Air",
     "Internet & Pulsa",

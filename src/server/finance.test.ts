@@ -45,8 +45,8 @@ after(async () => {
 });
 
 describe("kategori", () => {
-  it("kategori default terisi saat setup (11 pengeluaran + 3 pemasukan)", () => {
-    assert.equal(cats.filter((c) => c.kind === "expense").length, 11);
+  it("kategori default terisi saat setup (13 pengeluaran + 3 pemasukan)", () => {
+    assert.equal(cats.filter((c) => c.kind === "expense").length, 13);
     assert.equal(cats.filter((c) => c.kind === "income").length, 3);
   });
   it("tanpa login → 401", async () => {
@@ -62,7 +62,7 @@ describe("kategori", () => {
   });
   it("household lain punya kategori sendiri, tidak melihat milik A", async () => {
     const b = (await req("GET", "/api/categories", other)).json().categories;
-    assert.equal(b.length, 14);
+    assert.equal(b.length, 16);
     assert.ok(!b.some((c: { id: string }) => cats.some((a) => a.id === c.id)));
   });
 });

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { api } from "./api";
+import { api, type TxList } from "./api";
 import { ChartCard, GroupedBars, RankBars } from "./charts";
-import { currentMonth, formatNum, formatRp, shiftMonth } from "./format";
-import { categoryEmoji, Icon } from "./ui";
+import { currentMonth, dateLabel, formatNum, formatRp, shiftMonth } from "./format";
+import { categoryEmoji, Icon, Sheet } from "./ui";
 
 type Report = {
   from: string; to: string; months: string[];
@@ -27,6 +27,7 @@ const PRESETS: { key: Preset; label: string }[] = [
 
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 const MONTHS_LONG = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+const SOURCE_LABEL: Record<string, string> = { scan: "Scan", telegram: "Telegram", import: "Impor" };
 const mShort = (m: string, withYear: boolean) => {
   const [y, mm] = m.split("-").map(Number);
   return withYear ? `${MONTHS_SHORT[mm - 1]} ${String(y).slice(2)}` : MONTHS_SHORT[mm - 1];
@@ -50,12 +51,42 @@ export default function ReportsPage({ onGoAI }: { onGoAI?: () => void }) {
   const [preset, setPreset] = useState<Preset>("6");
   const [r, setR] = useState<Report | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Kategori yang dipilih → daftar transaksinya pada rentang laporan.
+  const [sel, setSel] = useState<{ categoryId: string; name: string } | null>(null);
+  const [catTx, setCatTx] = useState<TxList | null>(null);
+  const [catLoading, setCatLoading] = useState(false);
+  const [catError, setCatError] = useState<string | null>(null);
 
   useEffect(() => {
     const { from, to } = rangeFor(preset);
     setError(null);
+    setSel(null);
     api<Report>(`/api/reports?from=${from}&to=${to}`).then(setR).catch((e) => setError(e.message));
   }, [preset]);
+
+  // Detail transaksi per kategori memakai endpoint transaksi yang sudah ada:
+  // rentang bulan laporan → tanggal awal s.d. awal bulan berikutnya (to eksklusif).
+  useEffect(() => {
+    if (!sel || !r) return;
+    let alive = true;
+    setCatTx(null);
+    setCatError(null);
+    setCatLoading(true);
+    const params = new URLSearchParams({
+      from: `${r.from}-01`,
+      to: `${shiftMonth(r.to, 1)}-01`,
+      kind: "expense",
+      categoryId: sel.categoryId,
+      limit: "500",
+    });
+    api<TxList>(`/api/transactions?${params}`)
+      .then((d) => { if (alive) setCatTx(d); })
+      .catch((e) => { if (alive) setCatError(e.message); })
+      .finally(() => { if (alive) setCatLoading(false); });
+    return () => { alive = false; };
+  }, [sel, r]);
+
+  const openCategory = (c: { categoryId: string; name: string }) => setSel(c);
 
   const empty = r && r.totals.expense === 0 && r.totals.income === 0;
 
@@ -128,16 +159,49 @@ export default function ReportsPage({ onGoAI }: { onGoAI?: () => void }) {
                 {r.byCategory.length > 0 && (
                   <ChartCard
                     title="Per kategori"
-                    sub="Porsi pengeluaran"
+                    sub="Porsi pengeluaran — klik kategori untuk melihat transaksinya"
                     chart={
                       <RankBars
                         ariaLabel="Pengeluaran per kategori"
+                        onSelect={(key) => {
+                          const c = r.byCategory.find((x) => x.categoryId === key);
+                          if (c) openCategory(c);
+                        }}
                         rows={r.byCategory.map((c) => ({
                           key: c.categoryId, label: c.name, value: c.total,
                           lead: categoryEmoji(c.categoryId === "none" ? null : c.name),
-                          sub: `${c.count} transaksi`,
+                          sub: `${c.count} transaksi · klik untuk detail`,
                         }))}
                       />
+                    }
+                    table={
+                      <table className="table data-table">
+                        <thead>
+                          <tr><th>Kategori</th><th className="right">Transaksi</th><th className="right">Total</th></tr>
+                        </thead>
+                        <tbody>
+                          {r.byCategory.map((c) => (
+                            <tr
+                              key={c.categoryId}
+                              className="clickable"
+                              tabIndex={0}
+                              role="button"
+                              aria-label={`${c.name}: ${c.count} transaksi, ${formatRp(c.total)}. Buka daftar transaksi.`}
+                              onClick={() => openCategory(c)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  openCategory(c);
+                                }
+                              }}
+                            >
+                              <td>{c.name}</td>
+                              <td className="right num">{c.count}</td>
+                              <td className="right num">{formatRp(c.total)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     }
                   />
                 )}
@@ -210,6 +274,46 @@ export default function ReportsPage({ onGoAI }: { onGoAI?: () => void }) {
           )}
         </>
       )}
+
+      <Sheet
+        open={sel !== null}
+        title={sel ? `Transaksi · ${sel.name}` : "Transaksi"}
+        onClose={() => setSel(null)}
+      >
+        <div className="cat-tx-sheet">
+          {catLoading && <p className="center-inline muted">Memuat transaksi…</p>}
+          {catError && <p className="error" role="alert">{catError}</p>}
+          {catTx && !catLoading && (
+            <>
+              <p className="cat-tx-summary">
+                <span>{r ? `${mLong(r.from)} – ${mLong(r.to)}` : ""}</span>
+                <span><strong className="num">{formatNum(catTx.totals.count)}</strong> transaksi · <strong className="num">{formatRp(catTx.totals.expense)}</strong></span>
+              </p>
+              {catTx.items.length === 0 ? (
+                <p className="hint">Tidak ada transaksi pada rentang ini.</p>
+              ) : (
+                <ul className="tx-rows cat-tx-rows">
+                  {catTx.items.map((t) => (
+                    <li key={t.id} className="cat-tx-item">
+                      <span className="emoji-dot" aria-hidden="true">{categoryEmoji(t.categoryName, t.kind)}</span>
+                      <span className="tx-text">
+                        <span className="tx-title">{t.merchant || (t.kind === "income" ? "Pemasukan" : "Pengeluaran")}</span>
+                        <span className="tx-meta">
+                          {[dateLabel(t.occurredOn), SOURCE_LABEL[t.source], t.userName, t.note].filter(Boolean).join(" · ")}
+                        </span>
+                      </span>
+                      <span className="tx-amount num expense">−{formatRp(t.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {catTx.totals.count > catTx.items.length && (
+                <p className="hint">Menampilkan {formatNum(catTx.items.length)} dari {formatNum(catTx.totals.count)} transaksi. Persempit rentang waktu untuk melihat sisanya.</p>
+              )}
+            </>
+          )}
+        </div>
+      </Sheet>
     </div>
   );
 }
