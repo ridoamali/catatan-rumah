@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { api, ApiError, type Category, type Kind, type Transaction } from "./api";
 import { formatNum, parseAmount, todayJakarta } from "./format";
+import { QUICK_AMOUNTS, addToAmount, daysAgo, lastCategoryForMerchant, merchantSuggestions, rankCategories, splitCategories, type HistoryTx } from "./suggest";
 import { CatDot, Sheet } from "./ui";
 
 type Detail = {
@@ -15,6 +16,16 @@ const fromTx = (t: Transaction): Draft => ({
   categoryId: t.categoryId ?? "", merchant: t.merchant ?? "", note: t.note ?? "",
 });
 const blank = (kind: Kind): Draft => ({ kind, amount: "", occurredOn: todayJakarta(), categoryId: "", merchant: "", note: "" });
+
+// Riwayat 30 hari untuk urutan kategori & saran toko; cache modul agar tidak menembak ulang tiap sheet dibuka.
+const HISTORY_TTL_MS = 5 * 60_000;
+let historyCache: { at: number; items: HistoryTx[] } | null = null;
+async function loadHistory(): Promise<HistoryTx[]> {
+  if (historyCache && Date.now() - historyCache.at < HISTORY_TTL_MS) return historyCache.items;
+  const r = await api<{ items: HistoryTx[] }>(`/api/transactions?from=${daysAgo(todayJakarta(), 30)}&limit=500`);
+  historyCache = { at: Date.now(), items: r.items };
+  return r.items;
+}
 
 export default function TxSheet({
   open, editing, onClose, onSaved,
@@ -31,6 +42,8 @@ export default function TxSheet({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [archiving, setArchiving] = useState(false);
+  const [history, setHistory] = useState<HistoryTx[]>([]);
+  const [showAllCats, setShowAllCats] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -38,6 +51,8 @@ export default function TxSheet({
     setError(null);
     setConfirmDelete(false);
     setDetail(null);
+    setShowAllCats(false);
+    loadHistory().then(setHistory).catch(() => undefined); // saran bersifat opsional: gagal = urutan default
     if (editing?.source === "scan") {
       api<Detail>(`/api/transactions/${editing.id}`).then(setDetail).catch(() => undefined);
     }
@@ -48,6 +63,17 @@ export default function TxSheet({
     () => cats.filter((c) => c.kind === d.kind && (!c.archived || c.id === d.categoryId)),
     [cats, d.kind, d.categoryId],
   );
+
+  const { shown, rest } = useMemo(
+    () => splitCategories(rankCategories(options, history.filter((t) => t.kind === d.kind)), d.categoryId),
+    [options, history, d.kind, d.categoryId],
+  );
+  const merchants = useMemo(() => merchantSuggestions(history, d.kind), [history, d.kind]);
+
+  function setMerchant(merchant: string) {
+    const known = d.categoryId ? null : lastCategoryForMerchant(history, d.kind, merchant);
+    setD({ ...d, merchant, categoryId: known && options.some((c) => c.id === known) ? known : d.categoryId });
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -62,6 +88,7 @@ export default function TxSheet({
     try {
       if (editing) await api(`/api/transactions/${editing.id}`, { method: "PATCH", body });
       else await api("/api/transactions", { body });
+      historyCache = null;
       onSaved(d.occurredOn);
     } catch (err) {
       setError(err instanceof ApiError && err.fields ? Object.values(err.fields).flat().join(" ") : (err as Error).message);
@@ -75,6 +102,7 @@ export default function TxSheet({
     setBusy(true);
     try {
       await api(`/api/transactions/${editing.id}`, { method: "DELETE" });
+      historyCache = null;
       onSaved(editing.occurredOn);
     } catch (err) {
       setError((err as Error).message);
@@ -122,16 +150,30 @@ export default function TxSheet({
             }}
           />
         </label>
+        {d.kind === "expense" && (
+          <div className="quick-amounts" role="group" aria-label="Tambah nominal cepat">
+            {QUICK_AMOUNTS.map((n) => (
+              <button key={n} type="button" className="quick-chip" onClick={() => setD({ ...d, amount: formatNum(addToAmount(amountValue, n)) })}>
+                +{n / 1000} rb
+              </button>
+            ))}
+          </div>
+        )}
         {!amountValue && <p id="amount-hint" className="amount-hint">Ketik angka saja, titik ribuan otomatis.</p>}
 
         <fieldset className="cat-grid">
           <legend>Kategori</legend>
-          {options.map((c) => (
+          {(showAllCats ? [...shown, ...rest] : shown).map((c) => (
             <button key={c.id} type="button" className={`cat-chip ${d.categoryId === c.id ? "on" : ""}`} aria-pressed={d.categoryId === c.id}
               onClick={() => setD({ ...d, categoryId: d.categoryId === c.id ? "" : c.id })}>
               <CatDot className="chip-dot" name={c.name} kind={c.kind} />{c.name}
             </button>
           ))}
+          {rest.length > 0 && (
+            <button type="button" className="cat-chip more" aria-expanded={showAllCats} onClick={() => setShowAllCats(!showAllCats)}>
+              {showAllCats ? "Ringkas ‹" : `Lainnya (${rest.length}) ›`}
+            </button>
+          )}
         </fieldset>
 
         <div className="field-row">
@@ -142,7 +184,8 @@ export default function TxSheet({
           <label className="field">
             <span>{d.kind === "expense" ? "Toko" : "Dari"}</span>
             <input name="merchant" value={d.merchant} maxLength={120} placeholder={d.kind === "expense" ? "Indomaret" : "Kantor"}
-              onChange={(e) => setD({ ...d, merchant: e.target.value })} />
+              list="merchant-suggestions" autoComplete="off" onChange={(e) => setMerchant(e.target.value)} />
+            <datalist id="merchant-suggestions">{merchants.map((m) => <option key={m} value={m} />)}</datalist>
           </label>
         </div>
         <label className="field">
