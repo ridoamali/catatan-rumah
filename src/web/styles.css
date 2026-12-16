@@ -1,28 +1,38 @@
 /* =========================================================================
    Catatan Rumah — "Soft Clean"
-   Satu keluarga font (Plus Jakarta Sans), latar putih dingin, satu aksen indigo.
-   Bayangan hanya untuk elemen yang mengambang (tab bar, tombol +, sheet).
+   Satu keluarga font (Plus Jakarta Sans), latar krem hangat, satu aksen teal.
+   Bayangan: kartu (--card-shadow) dan elemen mengambang (tab bar, tombol +, sheet).
+   Hanya mode terang untuk saat ini (tanpa prefers-color-scheme: dark).
    ========================================================================= */
 
+/* Token: Arah A (hangat), aksen teal. Rasio kontras dijaga src/server/contrast.test.ts. */
 :root {
-  --bg: #f5f6f8;
+  --bg: #faf5ec;
   --surface: #ffffff;
-  --ink: #17171c;
-  --ink-2: #4a4d57;
-  --muted: #6b6e7a;
-  --line: #e6e7ec;
-  --fill: #eef0f3;
-  --accent: #5b4bff;
+  --ink: #2b2620;
+  --ink-2: #4f473d;
+  --muted: #6e665b;
+  --line: #efe6d8;
+  --fill: #f1e9dc;
+  --accent: #1d7a86;
   --accent-ink: #ffffff;
-  --accent-soft: #eeecff;
-  --accent-text: #4636e8;
-  --pos: #0b8a5f;
-  --neg: #d93a40;
-  --warn: #f5a524;
-  --warn-text: #9a6200;
-  --float-shadow: 0 10px 30px rgb(23 23 28 / 0.12), 0 2px 6px rgb(23 23 28 / 0.06);
+  --accent-soft: #e3f0f1;
+  --accent-text: #17636d;
+  --pos: #2c7a3b;
+  --pos-fill: #3e9b4f;
+  --on-pos: #ffffff;
+  --neg: #c93a32;
+  --neg-ink: #ffffff;
+  --warn: #e0a030;
+  --warn-text: #8a5a00;
+  --warn-ink: #2b2620;
+  --card-shadow: 0 2px 10px rgb(120 95 50 / 0.1);
+  --float-shadow: 0 10px 30px rgb(43 38 32 / 0.12), 0 2px 6px rgb(43 38 32 / 0.06);
+  --backdrop: rgb(23 20 17 / 0.45);
+  --series-1: var(--accent);
+  --series-2: var(--pos-fill);
 
-  --r-lg: 24px;
+  --r-lg: 20px;
   --r-md: 14px;
   --pill: 999px;
 
@@ -36,27 +46,6 @@
   word-spacing: 0.03em;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #15141c;
-    --surface: #1e1d28;
-    --ink: #f1f0f7;
-    --ink-2: #c9c7d6;
-    --muted: #9a97ab;
-    --line: #2d2c3a;
-    --fill: #262533;
-    --accent: #8c80ff;
-    --accent-ink: #14112e;
-    --accent-soft: #2a2650;
-    --accent-text: #b3abff;
-    --pos: #3dd68c;
-    --neg: #ff6b70;
-    --warn: #ffc53d;
-    --warn-text: #ffc53d;
-    --float-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
-    color-scheme: dark;
-  }
-}
 
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); }
@@ -96,7 +85,7 @@ h3 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; 
 .btn:disabled { opacity: 0.55; cursor: default; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); }
 .btn.ghost { background: var(--surface); border-color: var(--line); color: var(--ink); }
-.btn.danger { background: var(--neg); color: #fff; }
+.btn.danger { background: var(--neg); color: var(--neg-ink); }
 .btn.wide { width: 100%; }
 .text-btn { background: none; border: 0; padding: 4px 2px; color: var(--accent-text); font-weight: 650; }
 .danger-text { color: var(--neg); }
@@ -109,7 +98,7 @@ h3 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; 
 /* ---------- Segmented control ---------- */
 .seg { display: inline-flex; gap: 2px; padding: 4px; border-radius: var(--pill); background: var(--fill); }
 .seg button { border: 0; background: transparent; color: var(--muted); padding: 8px 16px; border-radius: var(--pill); font-weight: 600; }
-.seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(23 23 28 / 0.1); }
+.seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(43 38 32 / 0.1); }
 .seg.small button { padding: 6px 12px; font-size: 13px; }
 
 /* ---------- Field ---------- */
@@ -186,7 +175,7 @@ h3 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; 
 .lede { margin: -12px 0 20px; color: var(--muted); }
 
 /* ---------- Block (permukaan putih) ---------- */
-.block { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px; margin-bottom: 16px; }
+.block { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--card-shadow); padding: 20px; margin-bottom: 16px; }
 .block-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
 .emoji-dot {
   width: 40px; height: 40px; flex: none; border-radius: 14px; background: var(--fill);
@@ -217,7 +206,7 @@ h3 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; 
 
 .pace { margin-top: 22px; max-width: 560px; }
 .pace-track { position: relative; height: 12px; border-radius: var(--pill); background: var(--fill); }
-.pace-fill { position: absolute; inset: 0 auto 0 0; border-radius: var(--pill); background: var(--accent); }
+.pace-fill { position: absolute; inset: 0 auto 0 0; border-radius: var(--pill); background: var(--pos-fill); }
 .pace-fill.ahead { background: var(--warn); }
 .pace-day {
   position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px;
@@ -234,8 +223,8 @@ h3 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; 
 .meter-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font-size: 14px; margin: 2px 0 8px; }
 .meter-name { font-weight: 600; white-space: nowrap; }
 .meter-head .num { margin-left: auto; white-space: nowrap; }
-.meter { height: 8px; border-radius: var(--pill); background: var(--accent-soft); overflow: hidden; }
-.meter > span { display: block; height: 100%; border-radius: var(--pill); background: var(--accent); }
+.meter { height: 8px; border-radius: var(--pill); background: var(--fill); overflow: hidden; }
+.meter > span { display: block; height: 100%; border-radius: var(--pill); background: var(--pos-fill); }
 .meter.warning { background: color-mix(in srgb, var(--warn) 20%, var(--surface)); }
 .meter.warning > span { background: var(--warn); }
 .meter.critical { background: color-mix(in srgb, var(--neg) 16%, var(--surface)); }
@@ -285,7 +274,7 @@ h3 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; 
 /* =========================================================================
    Sheet (bottom sheet di mobile, dialog di desktop)
    ========================================================================= */
-.sheet-backdrop { position: fixed; inset: 0; z-index: 50; background: rgb(12 11 20 / 0.42); display: flex; align-items: flex-end; justify-content: center; }
+.sheet-backdrop { position: fixed; inset: 0; z-index: 50; background: var(--backdrop); display: flex; align-items: flex-end; justify-content: center; }
 .sheet {
   width: 100%; max-height: 92vh; overflow: auto; background: var(--surface);
   border-radius: 28px 28px 0 0; padding: 8px 20px calc(20px + env(safe-area-inset-bottom));
@@ -504,7 +493,7 @@ button.avatar { border: 0; padding: 0; cursor: pointer; }
 .scan-steps li.now { color: var(--ink); }
 .scan-steps li.now .dot { border-color: var(--accent); box-shadow: inset 0 0 0 4px var(--surface); background: var(--accent); }
 .scan-steps li.done { color: var(--ink-2); }
-.scan-steps li.done .dot { border-color: var(--pos); background: var(--pos); color: #fff; }
+.scan-steps li.done .dot { border-color: var(--pos); background: var(--pos); color: var(--on-pos); }
 .hint.small { font-size: 12px; margin: 0; }
 .spinner.small { display: inline-block; width: 12px; height: 12px; border-width: 2px; vertical-align: -1px; }
 .receipt-note.pending { color: var(--accent-text); }
@@ -520,10 +509,7 @@ button.avatar { border: 0; padding: 0; cursor: pointer; }
 /* =========================================================================
    Laporan (Langkah 5) — warna seri divalidasi (CVD & kontras) untuk terang/gelap
    ========================================================================= */
-.viz-root { --series-1: #5b4bff; --series-2: #eb6834; }
-@media (prefers-color-scheme: dark) {
-  .viz-root { --series-1: #7d71f5; --series-2: #d95926; }
-}
+/* --series-1/2 ada di :root (= --accent / --pos-fill). */
 .report-range { margin-top: -12px; }
 .totals-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .totals strong.neg { color: var(--neg); }
@@ -680,8 +666,8 @@ button.avatar { border: 0; padding: 0; cursor: pointer; }
 .bell-badge {
   position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px;
   display: flex; align-items: center; justify-content: center;
-  font-size: 10.5px; font-weight: 700; color: #fff;
-  background: var(--warn, #d97706); border-radius: 999px;
+  font-size: 10.5px; font-weight: 700; color: var(--warn-ink);
+  background: var(--warn); border-radius: 999px;
   border: 2px solid var(--bg); pointer-events: none;
 }
 
