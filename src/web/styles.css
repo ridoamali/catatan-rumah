@@ -138,11 +138,21 @@ h3 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; 
   font-size: 11px; font-weight: 600; padding: 8px 0;
 }
 .tabbar button.on { color: var(--accent-text); }
+.tab-icon { position: relative; display: flex; }
+.tab-icon .bell-badge { border-color: var(--surface); }
 .tabbar .fab {
   justify-self: center; width: 54px; height: 54px; border-radius: 20px; margin-top: -26px;
   background: var(--accent); color: var(--accent-ink); display: grid; place-items: center;
   box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 45%, transparent);
 }
+.more-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.more-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 12px;
+  border: 0; border-radius: var(--r-lg); background: none; color: var(--ink); font-size: 16px; font-weight: 600; text-align: left; cursor: pointer;
+}
+.more-item:hover { background: var(--fill); }
+.more-item svg { color: var(--muted); flex: 0 0 auto; }
+.more-item .grow { flex: 1; min-width: 0; }
 .logout-mobile { margin-top: 24px; width: 100%; }
 
 @media (min-width: 900px) {

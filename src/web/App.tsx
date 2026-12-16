@@ -6,7 +6,7 @@ import TransactionsPage from "./TransactionsPage";
 import TxSheet, { invalidateHistory } from "./TxSheet";
 import { planAfterSave, type SavedOpts } from "./tambahLagi";
 import { currentMonth, todayJakarta } from "./format";
-import { Icon, Toast, type IconName } from "./ui";
+import { Icon, Sheet, Toast, type IconName } from "./ui";
 
 // Halaman yang jarang dibuka dimuat terpisah agar Beranda terbuka lebih cepat.
 const MembersPage = lazy(() => import("./MembersPage"));
@@ -29,6 +29,15 @@ const NAV: { key: Page; label: string; icon: IconName }[] = [
   { key: "anggota", label: "Anggota", icon: "users" },
 ];
 
+// Item sheet "Lainnya" (tab bar HP). Urutan sesuai keputusan pemilik; halaman hanya terjangkau lewat state, tanpa router.
+const MORE: { key: Page; label: string; icon: IconName }[] = [
+  { key: "laporan", label: "Laporan", icon: "chart" },
+  { key: "anggaran", label: "Anggaran", icon: "wallet" },
+  { key: "pengingat", label: "Pengingat", icon: "bell" },
+  { key: "analisa", label: "Analisa AI", icon: "sparkle" },
+  { key: "anggota", label: "Anggota", icon: "users" },
+];
+
 type State =
   | { kind: "loading" }
   | { kind: "error"; message: string }
@@ -40,6 +49,7 @@ export default function App() {
   const [page, setPage] = useState<Page>("ringkasan");
   const [month, setMonth] = useState(currentMonth());
   const [sheet, setSheet] = useState<{ open: boolean; editing: Transaction | null }>({ open: false, editing: null });
+  const [moreOpen, setMoreOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   // Toast "Tersimpan · Urungkan". `seq` jadi key agar timer toast baru mulai dari nol.
   // v1: hanya transaksi baru dari sheet; ubah, hapus, dan hasil scan tidak punya Urungkan.
@@ -121,6 +131,7 @@ export default function App() {
   // menghitung urgensi memakai zona waktu rumah tangga; due today bukan overdue.
   const overdue = overdueCount(reminders);
   const badge = badgeLabel(overdue);
+  const moreOn = MORE.some((m) => m.key === page);
 
   return (
     <div className="shell">
@@ -185,13 +196,37 @@ export default function App() {
         <button type="button" className="fab" onClick={() => openTx(null)} aria-label="Catat transaksi">
           <Icon name="plus" size={26} />
         </button>
-        {NAV.slice(2, 4).map((n) => (
-          <button key={n.key} type="button" className={page === n.key ? "on" : undefined} aria-current={page === n.key ? "page" : undefined} onClick={() => go(n.key)}>
-            <Icon name={n.icon} /><span>{n.label}</span>
-          </button>
-        ))}
+        <button type="button" className={page === "scan" ? "on" : undefined} aria-current={page === "scan" ? "page" : undefined} onClick={() => go("scan")}>
+          <Icon name="scan" /><span>Scan</span>
+        </button>
+        <button type="button" className={moreOn ? "on" : undefined} aria-haspopup="dialog" aria-label={`Lainnya${overdue > 0 ? `, ${overdue} pengingat terlambat` : ""}`} onClick={() => setMoreOpen(true)}>
+          <span className="tab-icon">
+            <Icon name="more" />
+            {badge && <span className="bell-badge" aria-hidden="true">{badge}</span>}
+          </span>
+          <span aria-hidden="true">Lainnya</span>
+        </button>
       </nav>
 
+      <Sheet open={moreOpen} title="Lainnya" onClose={() => setMoreOpen(false)}>
+        <ul className="more-list">
+          {MORE.map((m) => (
+            <li key={m.key}>
+              <button type="button" className="more-item" onClick={() => { setMoreOpen(false); go(m.key); }}>
+                <Icon name={m.icon} />
+                <span className="grow">{m.label}</span>
+                {m.key === "pengingat" && overdue > 0 && <span className="rem-badge overdue">{overdue} terlambat</span>}
+              </button>
+            </li>
+          ))}
+          <li>
+            <button type="button" className="more-item" onClick={() => { setMoreOpen(false); logout(); }}>
+              <Icon name="logout" />
+              <span className="grow">Keluar akun</span>
+            </button>
+          </li>
+        </ul>
+      </Sheet>
       <TxSheet open={sheet.open} editing={sheet.editing} onClose={closeTx} onSaved={onSaved} />
       {/* Wilayah live persisten: wilayah yang baru dipasang bersama isinya sering tidak dibacakan pembaca layar. */}
       <div role="status">
